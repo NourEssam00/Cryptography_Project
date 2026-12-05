@@ -1,7 +1,6 @@
 import os, queue, pytest
 from Crypto.Cipher import AES
-from suite.block_cipher import aes_core, modes, AESCipher, AESCBCScratch, EncryptionWorker, DecryptionWorker
-
+from modules.aes_module import aes_core, modes, AESCipher, AESCBCScratch, EncryptionWorker, DecryptionWorker
 PT = bytes.fromhex("00112233445566778899aabbccddeeff")
 KEYS = {  # FIPS-197 Appendix C
     16: ("000102030405060708090a0b0c0d0e0f", "69c4e0d86a7b0430d8cdb78070b4c55a"),
