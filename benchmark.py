@@ -1,6 +1,6 @@
 """Benchmark + avalanche analysis for the block cipher module (used in report Section 5)."""
 import os, random, time, statistics
-from suite.block_cipher import aes_core, modes, AESCipher
+from modules.aes_module import aes_core, modes, AESCipher
 
 def hamming(a, b):
     return sum(bin(x ^ y).count("1") for x, y in zip(a, b))
