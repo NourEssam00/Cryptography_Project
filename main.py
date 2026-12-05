@@ -1,5 +1,5 @@
 """CLI entry point (menu wiring added in Phase 4)."""
-from suite.block_cipher import AESCipher
+from modules.aes_module import AESCipher
 
 if __name__ == "__main__":
     c = AESCipher.generate()
