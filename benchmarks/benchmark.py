@@ -1,5 +1,8 @@
 """Benchmark + avalanche analysis for the block cipher module (used in report Section 5)."""
-import os, random, time, statistics
+import os, random, time, statistics, sys
+from pathlib import Path
+if __package__ is None:
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from modules.aes_module import aes_core, modes, AESCipher
 
 def hamming(a, b):
