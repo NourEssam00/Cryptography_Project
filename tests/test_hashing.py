@@ -2,10 +2,18 @@
 """Tests for the from-scratch SHA-256 implementation."""
 
 import hashlib
-
+import hmac
 import pytest
 
 from modules.hashing_module.sha256_core import sha256, sha256_hex
+from modules.hashing_module import (
+    hash_message,
+    verify_message,
+    hash_file,
+    verify_file,
+    generate_hmac,
+    verify_hmac,
+)
 
 
 # Known-answer test vectors
@@ -88,3 +96,267 @@ def test_sha256_modified_message():
 def test_sha256_invalid_input(invalid_input):
     with pytest.raises(TypeError):
         sha256(invalid_input)
+
+
+# ============================================================
+# High-level hashing API tests
+# ============================================================
+
+
+@pytest.mark.parametrize("backend", ["library", "scratch"])
+@pytest.mark.parametrize(
+    "message",
+    [
+        "",
+        "Hello World",
+        "مرحبا بالعالم",
+        b"\x00\xff\x80",
+        b"a" * 1024,
+    ],
+)
+def test_hash_message_backends(message, backend):
+    data = message.encode("utf-8") if isinstance(message, str) else message
+
+    assert hash_message(message, backend) == hashlib.sha256(data).hexdigest()
+
+
+def test_hash_message_default_backend():
+    assert hash_message("abc") == hash_message("abc", "library")
+
+
+def test_hash_message_invalid_backend():
+    with pytest.raises(ValueError):
+        hash_message("abc", backend="invalid")
+
+
+@pytest.mark.parametrize("message", [123, None, ["abc"]])
+def test_hash_message_invalid_input(message):
+    with pytest.raises(TypeError):
+        hash_message(message)
+
+
+@pytest.mark.parametrize("backend", ["library", "scratch"])
+def test_verify_message_valid(backend):
+    message = "Secure message"
+    digest = hash_message(message)
+
+    assert verify_message(message, digest, backend)
+
+
+@pytest.mark.parametrize("backend", ["library", "scratch"])
+def test_verify_message_tampered(backend):
+    digest = hash_message("Original message")
+
+    assert not verify_message("Modified message", digest, backend)
+
+
+def test_verify_message_uppercase_digest():
+    digest = hash_message("Hello").upper()
+
+    assert verify_message("Hello", digest)
+
+
+@pytest.mark.parametrize(
+    "invalid_digest",
+    ["", "abc", "g" * 64, "a" * 63, "a" * 65, None, 123],
+)
+def test_verify_message_invalid_digest(invalid_digest):
+    assert not verify_message("Hello", invalid_digest)
+
+
+# ============================================================
+# HMAC-SHA256 tests
+# ============================================================
+
+
+@pytest.mark.parametrize(
+    "key, message, expected",
+    [
+        (
+            b"\x0b" * 20,
+            b"Hi There",
+            "b0344c61d8db38535ca8afceaf0bf12b"
+            "881dc200c9833da726e9376c2e32cff7",
+        ),
+        (
+            b"Jefe",
+            b"what do ya want for nothing?",
+            "5bdcc146bf60754e6a042426089575c7"
+            "5a003f089d2739839dec58b964ec3843",
+        ),
+        (
+            b"\xaa" * 131,
+            b"Test Using Larger Than Block-Size Key - Hash Key First",
+            "60e431591ee0b67f0d8a26aacbf5b77f"
+            "8e0bc6213728c5140546040f0ee37f54",
+        ),
+    ],
+)
+def test_hmac_rfc4231_vectors(key, message, expected):
+    assert generate_hmac(message, key) == expected
+
+
+def test_hmac_matches_library():
+    key = b"test-secret-key"
+    message = b"Secure message"
+
+    expected = hmac.new(key, message, hashlib.sha256).hexdigest()
+
+    assert generate_hmac(message, key) == expected
+
+
+def test_hmac_unicode_message():
+    message = "مرحبا بالعالم"
+    key = b"test-secret-key"
+
+    assert generate_hmac(message, key) == generate_hmac(
+        message.encode("utf-8"), key
+    )
+
+
+def test_hmac_empty_message():
+    key = b"test-secret-key"
+
+    assert generate_hmac(b"", key) == hmac.new(
+        key, b"", hashlib.sha256
+    ).hexdigest()
+
+
+def test_verify_hmac_valid():
+    message = "Original message"
+    key = b"test-secret-key"
+    tag = generate_hmac(message, key)
+
+    assert verify_hmac(message, key, tag)
+
+
+def test_verify_hmac_tampered_message():
+    key = b"test-secret-key"
+    tag = generate_hmac("Original message", key)
+
+    assert not verify_hmac("Modified message", key, tag)
+
+
+def test_verify_hmac_wrong_key():
+    tag = generate_hmac("Hello", b"correct-key")
+
+    assert not verify_hmac("Hello", b"wrong-key", tag)
+
+
+def test_verify_hmac_tampered_tag():
+    key = b"test-secret-key"
+    tag = generate_hmac("Hello", key)
+
+    replacement = "0" if tag[0] != "0" else "1"
+    tampered_tag = replacement + tag[1:]
+
+    assert not verify_hmac("Hello", key, tampered_tag)
+
+
+def test_verify_hmac_uppercase():
+    key = b"test-secret-key"
+    tag = generate_hmac("Hello", key).upper()
+
+    assert verify_hmac("Hello", key, tag)
+
+
+def test_hmac_empty_key():
+    with pytest.raises(ValueError):
+        generate_hmac("Hello", b"")
+
+
+@pytest.mark.parametrize("key", ["secret", 123, None])
+def test_hmac_invalid_key_type(key):
+    with pytest.raises(TypeError):
+        generate_hmac("Hello", key)
+
+
+@pytest.mark.parametrize(
+    "invalid_tag",
+    ["", "abc", "g" * 64, None, 123],
+)
+def test_verify_hmac_invalid_tag(invalid_tag):
+    assert not verify_hmac("Hello", b"secret", invalid_tag)
+
+
+# ============================================================
+# File hashing and integrity tests
+# ============================================================
+
+
+def test_hash_file_matches_library(tmp_path):
+    file_path = tmp_path / "sample.bin"
+    data = bytes(range(256)) * 1024
+
+    file_path.write_bytes(data)
+
+    assert hash_file(file_path) == hashlib.sha256(data).hexdigest()
+
+
+def test_hash_empty_file(tmp_path):
+    file_path = tmp_path / "empty.txt"
+    file_path.write_bytes(b"")
+
+    assert hash_file(file_path) == hashlib.sha256(b"").hexdigest()
+
+
+@pytest.mark.parametrize("chunk_size", [1, 64, 1024, 65536])
+def test_hash_file_chunk_sizes(tmp_path, chunk_size):
+    file_path = tmp_path / "sample.txt"
+    data = b"Secure Communication Suite" * 100
+
+    file_path.write_bytes(data)
+
+    assert hash_file(file_path, chunk_size) == hashlib.sha256(
+        data
+    ).hexdigest()
+
+
+def test_verify_file_valid(tmp_path):
+    file_path = tmp_path / "sample.txt"
+    file_path.write_bytes(b"Original content")
+
+    digest = hash_file(file_path)
+
+    assert verify_file(file_path, digest)
+
+
+def test_verify_file_modified(tmp_path):
+    file_path = tmp_path / "sample.txt"
+    file_path.write_bytes(b"Original content")
+
+    digest = hash_file(file_path)
+
+    file_path.write_bytes(b"Modified content")
+
+    assert not verify_file(file_path, digest)
+
+
+def test_verify_file_uppercase_digest(tmp_path):
+    file_path = tmp_path / "sample.txt"
+    file_path.write_bytes(b"Hello")
+
+    digest = hash_file(file_path).upper()
+
+    assert verify_file(file_path, digest)
+
+
+def test_verify_file_invalid_digest(tmp_path):
+    file_path = tmp_path / "sample.txt"
+    file_path.write_bytes(b"Hello")
+
+    assert not verify_file(file_path, "invalid")
+
+
+def test_hash_file_not_found(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        hash_file(tmp_path / "missing.txt")
+
+
+@pytest.mark.parametrize("chunk_size", [0, -1, "64", None])
+def test_hash_file_invalid_chunk_size(tmp_path, chunk_size):
+    file_path = tmp_path / "sample.txt"
+    file_path.write_bytes(b"Hello")
+
+    with pytest.raises(ValueError):
+        hash_file(file_path, chunk_size)
