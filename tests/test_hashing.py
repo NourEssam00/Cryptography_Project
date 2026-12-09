@@ -14,7 +14,7 @@ from modules.hashing_module import (
     verify_file,
     generate_hmac,
     verify_hmac,
-    HashingWorker, 
+    HashingWorker,
     VerificationWorker
 )
 
