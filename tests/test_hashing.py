@@ -1,6 +1,7 @@
 
 """Tests for the from-scratch SHA-256 implementation."""
 
+from queue import Queue
 import hashlib
 import hmac
 import pytest
@@ -13,6 +14,8 @@ from modules.hashing_module import (
     verify_file,
     generate_hmac,
     verify_hmac,
+    HashingWorker, 
+    VerificationWorker
 )
 
 
@@ -360,3 +363,228 @@ def test_hash_file_invalid_chunk_size(tmp_path, chunk_size):
 
     with pytest.raises(ValueError):
         hash_file(file_path, chunk_size)
+
+
+# ============================================================
+# Threaded worker tests
+# ============================================================
+
+
+@pytest.mark.parametrize("backend", ["library", "scratch"])
+def test_hashing_worker(backend):
+    input_queue = Queue()
+    output_queue = Queue()
+
+    worker = HashingWorker(
+        input_queue, output_queue, backend=backend
+    )
+
+    messages = ["Hello", b"World", "", "مرحبا"]
+
+    worker.start()
+
+    for message in messages:
+        input_queue.put(message)
+
+    input_queue.put(None)
+
+    worker.join(timeout=5)
+
+    assert not worker.is_alive()
+
+    for message in messages:
+        assert output_queue.get(timeout=2) == hash_message(
+            message, backend
+        )
+
+    assert output_queue.empty()
+
+
+@pytest.mark.parametrize("backend", ["library", "scratch"])
+def test_verification_worker(backend):
+    input_queue = Queue()
+    output_queue = Queue()
+
+    worker = VerificationWorker(
+        input_queue, output_queue, backend=backend
+    )
+
+    digest = hash_message("Original message")
+
+    worker.start()
+
+    input_queue.put(("Original message", digest))
+    input_queue.put(("Modified message", digest))
+    input_queue.put(("Hello", "invalid-digest"))
+    input_queue.put(None)
+
+    worker.join(timeout=5)
+
+    assert not worker.is_alive()
+
+    assert output_queue.get(timeout=2) is True
+    assert output_queue.get(timeout=2) is False
+    assert output_queue.get(timeout=2) is False
+
+    assert output_queue.empty()
+
+
+def test_hmac_hashing_worker():
+    input_queue = Queue()
+    output_queue = Queue()
+
+    key = b"test-secret-key"
+
+    worker = HashingWorker(
+        input_queue, output_queue, key=key
+    )
+
+    worker.start()
+
+    input_queue.put("Secure message")
+    input_queue.put(None)
+
+    worker.join(timeout=5)
+
+    assert not worker.is_alive()
+
+    assert output_queue.get(timeout=2) == generate_hmac(
+        "Secure message", key
+    )
+
+
+def test_hmac_verification_worker():
+    input_queue = Queue()
+    output_queue = Queue()
+
+    key = b"test-secret-key"
+    tag = generate_hmac("Hello", key)
+    wrong_tag = generate_hmac("Hello", b"wrong-key")
+
+    worker = VerificationWorker(
+        input_queue, output_queue, key=key
+    )
+
+    worker.start()
+
+    input_queue.put(("Hello", tag))
+    input_queue.put(("Tampered", tag))
+    input_queue.put(("Hello", wrong_tag))
+    input_queue.put(None)
+
+    worker.join(timeout=5)
+
+    assert not worker.is_alive()
+
+    assert output_queue.get(timeout=2) is True
+    assert output_queue.get(timeout=2) is False
+    assert output_queue.get(timeout=2) is False
+
+
+def test_hashing_worker_error_recovery():
+    input_queue = Queue()
+    output_queue = Queue()
+
+    worker = HashingWorker(input_queue, output_queue)
+
+    worker.start()
+
+    input_queue.put(123)
+    input_queue.put("Valid message")
+    input_queue.put(None)
+
+    worker.join(timeout=5)
+
+    assert not worker.is_alive()
+
+    assert isinstance(
+        output_queue.get(timeout=2), TypeError
+    )
+
+    assert output_queue.get(timeout=2) == hash_message(
+        "Valid message"
+    )
+
+
+def test_verification_worker_error_recovery():
+    input_queue = Queue()
+    output_queue = Queue()
+
+    worker = VerificationWorker(input_queue, output_queue)
+
+    worker.start()
+
+    input_queue.put("Invalid request")
+    input_queue.put(("Hello", hash_message("Hello")))
+    input_queue.put(None)
+
+    worker.join(timeout=5)
+
+    assert not worker.is_alive()
+
+    assert isinstance(
+        output_queue.get(timeout=2), ValueError
+    )
+
+    assert output_queue.get(timeout=2) is True
+
+
+@pytest.mark.parametrize(
+    "worker_class",
+    [HashingWorker, VerificationWorker],
+)
+def test_worker_shutdown(worker_class):
+    input_queue = Queue()
+    output_queue = Queue()
+
+    worker = worker_class(input_queue, output_queue)
+
+    worker.start()
+    input_queue.put(None)
+
+    worker.join(timeout=5)
+
+    assert not worker.is_alive()
+    assert output_queue.empty()
+    assert input_queue.unfinished_tasks == 0
+
+
+@pytest.mark.parametrize(
+    "worker_class",
+    [HashingWorker, VerificationWorker],
+)
+def test_worker_invalid_backend(worker_class):
+    with pytest.raises(ValueError):
+        worker_class(Queue(), Queue(), backend="invalid")
+
+
+@pytest.mark.parametrize(
+    "worker_class",
+    [HashingWorker, VerificationWorker],
+)
+def test_worker_empty_key(worker_class):
+    with pytest.raises(ValueError):
+        worker_class(Queue(), Queue(), key=b"")
+
+
+@pytest.mark.parametrize(
+    "worker_class",
+    [HashingWorker, VerificationWorker],
+)
+def test_worker_invalid_key_type(worker_class):
+    with pytest.raises(TypeError):
+        worker_class(Queue(), Queue(), key="secret")
+
+
+@pytest.mark.parametrize(
+    "worker_class",
+    [HashingWorker, VerificationWorker],
+)
+def test_worker_hmac_scratch_backend(worker_class):
+    with pytest.raises(ValueError):
+        worker_class(
+            Queue(),
+            Queue(),
+            backend="scratch",
+            key=b"secret",
+        )

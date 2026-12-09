@@ -11,6 +11,8 @@ from .hashing_module import (
     verify_hmac,
 )
 
+from .worker import HashingWorker, VerificationWorker
+
 __all__ = [
     "sha256",
     "sha256_hex",
@@ -20,4 +22,6 @@ __all__ = [
     "verify_file",
     "generate_hmac",
     "verify_hmac",
+    "HashingWorker",
+    "VerificationWorker",
 ]
