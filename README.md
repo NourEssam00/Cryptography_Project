@@ -13,7 +13,7 @@ A modular cryptographic suite in Python integrating symmetric block ciphers, pub
 | 2 | **Public Key Cryptosystem Module (RSA)** | `modules/rsa_module/` | Completed |
 | 3 | **Hashing Module (SHA-256 / MD5)** | `modules/hashing_module/` | Placeholder |
 | 4 | **Key Management Module** | `modules/key_manager/` | Placeholder |
-| 5 | **Authentication Module** | `modules/authentication/` | Placeholder |
+| 5 | **Authentication Module** | `modules/authentication/` | Completed |
 | 6 | **Internet Services Security Module** | `communication/`, `database/` | Placeholder |
 
 ---
@@ -27,7 +27,8 @@ SecureCommunicationSuite/
 ├── benchmarks/
 │   ├── __init__.py                 # Benchmarks package marker
 │   ├── benchmark.py                # AES avalanche analysis and encryption throughput benchmark
-│   └── benchmark_rsa.py            # RSA keygen, CRT speedup, OAEP/PSS, and Hybrid scaling benchmark
+│   ├── benchmark_rsa.py            # RSA keygen, CRT speedup, OAEP/PSS, and Hybrid scaling benchmark
+│   └── benchmark_authentication.py # PBKDF2 cost vs iterations, scratch vs hashlib, certificate login latency
 ├── docs/
 │   └── CSE461 Project Specification.pdf
 ├── modules/
@@ -44,7 +45,12 @@ SecureCommunicationSuite/
 │   │   └── worker.py               # Threaded queue workers (RSAEncryptionWorker, RSADecryptionWorker)
 │   ├── hashing_module/             # Module 3 placeholder
 │   ├── key_manager/                # Module 4 placeholder
-│   └── authentication/             # Module 5 placeholder
+│   └── authentication/
+│       ├── __init__.py             # Public exports
+│       ├── pbkdf2_core.py          # From-scratch HMAC-SHA256 + PBKDF2 (RFC 2104 / RFC 8018)
+│       ├── authentication.py       # Password hashing, policy, user store, session tokens, lockout
+│       ├── certificates.py         # Mini CA, RSA-PSS certificates, challenge-response login
+│       └── worker.py               # Threaded AuthenticationWorker
 ├── communication/                  # Module 6 client/server placeholders
 ├── database/                       # Database storage placeholder
 └── tests/
@@ -53,7 +59,8 @@ SecureCommunicationSuite/
     ├── test_integration.py         # 5 integration tests for AES + RSA together
     ├── test_aes.py                 # Placeholder
     ├── test_hashing.py             # Placeholder
-    └── test_authentication.py      # Placeholder
+    ├── test_authentication.py      # 67 unit tests for Module 5 (Authentication)
+    └── test_authentication_integration.py  # 4 tests: Authentication + AES + RSA + hashing
 ```
 
 ---
@@ -112,6 +119,27 @@ Mirrors the AES module's two-tier architecture and integrates directly with `AES
   - `RSAScratch`: High-level wrapper around `rsa_core` supporting `generate`, `public_only`, `encrypt`, `decrypt`, `wrap_key`, and `unwrap_key`.
 - **Threaded Workers (`worker.py`)**
   - `RSAEncryptionWorker` and `RSADecryptionWorker`: Threaded queue workers that encrypt and decrypt arbitrary-length queued messages via `hybrid_encrypt` and `hybrid_decrypt`.
+
+### Authentication Module — Module 5 (`modules/authentication/`)
+
+Supports both mechanisms allowed by the spec. Full write-up: `docs/authentication_module.md`.
+
+- **Password-based**: passwords are stored as salted PBKDF2-HMAC-SHA256 (600,000 iterations,
+  format `pbkdf2_sha256$iterations$salt$hash`) and compared in constant time. `PasswordAuthenticator`
+  adds a password policy, a 5-attempt / 5-minute lockout, identical errors and timing for unknown
+  users, transparent rehash when iterations are raised, and optional JSON persistence.
+  After login, `SessionManager` issues HMAC-SHA256 signed tokens (hashing module) with expiry and logout revocation.
+- **Certificate-based**: `CertificateAuthority` issues RSA-PSS signed certificates (RSA module) and can revoke them.
+  `CertificateAuthenticator` runs a challenge-response login: the client signs a one-time, expiring nonce
+  bound to the server id, proving it holds the private key behind its certificate.
+- **From scratch**: `pbkdf2_core.py` implements HMAC and PBKDF2 on the team's pure-Python SHA-256, checked
+  against RFC 4231 / PBKDF2 test vectors and `hashlib`.
+- **Worker**: `AuthenticationWorker` processes `(username, password)` requests from a queue.
+
+```powershell
+python demo_authentication.py
+python -m benchmarks.benchmark_authentication
+```
 
 ### 3. How AES + RSA Work Together (Hybrid Cryptosystem)
 
