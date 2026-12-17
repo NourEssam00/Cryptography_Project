@@ -1,0 +1,16 @@
+{
+  "Alice": {
+    "username": "Alice",
+    "password_hash": "pbkdf2_sha256$600000$jiXH3KcU+pgVC6edri3PKw==$27lQ/+1xyOh1DSR7CeBfxuBqjRbIp7tRwmrOmrprA5E=",
+    "created_at": 1797510501.9978797,
+    "failed_attempts": 0,
+    "locked_until": 0.0
+  },
+  "Bob": {
+    "username": "Bob",
+    "password_hash": "pbkdf2_sha256$600000$CLX8HgOu1e02Jj5MvFcw6g==$2RDJw6jgcQQ460a/UAxzw6OQ6DBwf3GwkFgw4lDMINc=",
+    "created_at": 1797510541.504188,
+    "failed_attempts": 0,
+    "locked_until": 0.0
+  }
+}
