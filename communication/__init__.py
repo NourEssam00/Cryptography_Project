@@ -1,52 +1,40 @@
 """Secure Chat communication package (server, GUI client, key exchange, auth, and crypto adapter)."""
 
-from .auth_handler import (
-    create_authenticator,
-    register_user,
-    send_auth_packet,
-    receive_auth_packet,
-    client_authenticate,
-    server_authenticate,
-)
-from .crypto_adapter import encrypt_message, decrypt_message
-from .key_exchange import (
-    receive_exact,
-    load_server_rsa,
-    generate_session_key,
-    server_key_exchange,
-    client_key_exchange,
-)
-from .server import (
-    HOST,
-    PORT,
-    MAX_CONNECTIONS,
-    MAX_PACKET,
-    MAX_MESSAGE_LENGTH,
-    SecureChannel,
-    Peer,
-    ChatServer,
-)
+from importlib import import_module
 
-__all__ = [
-    "create_authenticator",
-    "register_user",
-    "send_auth_packet",
-    "receive_auth_packet",
-    "client_authenticate",
-    "server_authenticate",
-    "encrypt_message",
-    "decrypt_message",
-    "receive_exact",
-    "load_server_rsa",
-    "generate_session_key",
-    "server_key_exchange",
-    "client_key_exchange",
-    "HOST",
-    "PORT",
-    "MAX_CONNECTIONS",
-    "MAX_PACKET",
-    "MAX_MESSAGE_LENGTH",
-    "SecureChannel",
-    "Peer",
-    "ChatServer",
-]
+_EXPORTS = {
+    "create_authenticator": ".auth_handler",
+    "register_user": ".auth_handler",
+    "send_auth_packet": ".auth_handler",
+    "receive_auth_packet": ".auth_handler",
+    "client_authenticate": ".auth_handler",
+    "server_authenticate": ".auth_handler",
+    "encrypt_message": ".crypto_adapter",
+    "decrypt_message": ".crypto_adapter",
+    "receive_exact": ".key_exchange",
+    "load_server_rsa": ".key_exchange",
+    "generate_session_key": ".key_exchange",
+    "server_key_exchange": ".key_exchange",
+    "client_key_exchange": ".key_exchange",
+    "HOST": ".server",
+    "PORT": ".server",
+    "MAX_CONNECTIONS": ".server",
+    "MAX_PACKET": ".server",
+    "MAX_MESSAGE_LENGTH": ".server",
+    "SecureChannel": ".server",
+    "Peer": ".server",
+    "ChatServer": ".server",
+}
+
+_SUBMODULES = {"auth_handler", "crypto_adapter", "gui", "key_exchange", "server"}
+
+__all__ = list(_EXPORTS)
+
+
+def __getattr__(name: str):
+    if name in _SUBMODULES:
+        return import_module(f".{name}", __name__)
+    if name in _EXPORTS:
+        module = import_module(_EXPORTS[name], __name__)
+        return getattr(module, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

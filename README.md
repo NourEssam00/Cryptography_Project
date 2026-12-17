@@ -22,7 +22,7 @@ A modular cryptographic suite and multi-client Secure Chat application in Python
 
 ```text
 Cryptography_Project/
-├── main.py                           # CLI demo showcasing AES, RSA, Hybrid AES+RSA, and Workers
+├── main.py                           # Combined CLI demo showcasing all 6 modules end to end
 ├── demo_hashing.py                   # CLI demo for SHA-256, HMAC-SHA256, file hashing, and workers
 ├── demo_authentication.py            # CLI demo for PBKDF2 passwords, sessions, certificates, and workers
 ├── requirements.txt                  # Python dependencies (pycryptodome, pytest)
@@ -186,7 +186,7 @@ python -m communication.gui
 
 ### 2. Run the Standalone Module Demos
 
-**AES, RSA, Hybrid Encryption & Workers (`main.py`):**
+**Combined All-Modules Demo (`main.py`):**
 ```powershell
 python main.py
 python main.py --interactive
