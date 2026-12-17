@@ -8,7 +8,7 @@ from modules.key_manager import KeyManager
 from modules.aes_module import AESCipher
 
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parent.parent
 
 SERVER_STORE = BASE_DIR / "server_keystore.enc"
 PUBLIC_KEY_FILE = BASE_DIR / "server_public.pem"

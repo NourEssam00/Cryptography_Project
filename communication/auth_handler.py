@@ -1,7 +1,11 @@
 import json
+import sys
 
 from pathlib import Path
 from getpass import getpass
+
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from modules.aes_module import AESCipher
 
@@ -11,10 +15,10 @@ from modules.authentication import (
     AuthenticationError
 )
 
-from key_exchange import receive_exact
+from communication.key_exchange import receive_exact
 
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parent.parent
 USERS_FILE = BASE_DIR / "users.json"
 
 MAX_AUTH_PACKET = 4096

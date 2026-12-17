@@ -14,7 +14,7 @@ A modular cryptographic suite and multi-client Secure Chat application in Python
 | 3 | **Hashing Module (SHA-256 / HMAC)** | `modules/hashing_module/` | Completed |
 | 4 | **Key Management Module** | `modules/key_manager/` | Completed |
 | 5 | **Authentication Module** | `modules/authentication/` | Completed |
-| 6 | **Secure Chat Application (Client/Server & GUI)** | `server.py`, `gui.py`, `key_exchange.py`, `auth_handler.py`, `crypto_adapter.py` | Completed *(root integration; `communication/` & `database/` are empty stubs)* |
+| 6 | **Secure Chat Application (Client/Server & GUI)** | `communication/` | Completed |
 
 ---
 
@@ -22,15 +22,17 @@ A modular cryptographic suite and multi-client Secure Chat application in Python
 
 ```text
 Cryptography_Project/
-├── server.py                         # Multi-client encrypted relay server & SecureChannel protocol
-├── gui.py                            # Tkinter desktop GUI client for Secure Chat
-├── key_exchange.py                   # RSA-OAEP session key exchange & KeyManager server keystore setup
-├── auth_handler.py                   # Encrypted login/signup packet handling & CLI user registration
-├── crypto_adapter.py                 # AES-GCM + SHA-256 (scratch) message packet adapter
 ├── main.py                           # CLI demo showcasing AES, RSA, Hybrid AES+RSA, and Workers
 ├── demo_hashing.py                   # CLI demo for SHA-256, HMAC-SHA256, file hashing, and workers
 ├── demo_authentication.py            # CLI demo for PBKDF2 passwords, sessions, certificates, and workers
 ├── requirements.txt                  # Python dependencies (pycryptodome, pytest)
+├── communication/
+│   ├── __init__.py                   # Package exports for the Secure Chat application
+│   ├── server.py                     # Multi-client encrypted relay server & SecureChannel protocol
+│   ├── gui.py                        # Tkinter desktop GUI client for Secure Chat
+│   ├── key_exchange.py               # RSA-OAEP session key exchange & KeyManager server keystore setup
+│   ├── auth_handler.py               # Encrypted login/signup packet handling & CLI user registration
+│   └── crypto_adapter.py             # AES-GCM + SHA-256 (scratch) message packet adapter
 ├── benchmarks/
 │   ├── __init__.py                   # Benchmarks package marker
 │   ├── benchmark.py                  # AES avalanche analysis and encryption throughput benchmark
@@ -68,8 +70,6 @@ Cryptography_Project/
 │       ├── authentication.py         # Password hashing, policy, user store, session tokens, lockout
 │       ├── certificates.py           # Mini CA, RSA-PSS certificates, challenge-response login
 │       └── worker.py                 # Threaded AuthenticationWorker
-├── communication/                    # Empty placeholder directory (client.py, server.py)
-├── database/                         # Empty placeholder directory (database.py)
 └── tests/
     ├── test_block_cipher.py          # 9 unit tests for Module 1 (AES)
     ├── test_rsa.py                   # 10 unit tests for Module 2 (RSA)
@@ -87,7 +87,7 @@ Cryptography_Project/
 
 ### Prerequisites
 - **Python 3.10+** (uses PEP 604 union type syntax `X | Y`; tested on Python 3.14.4)
-- **Tkinter** (included with standard Windows/macOS Python installers; on Linux install `python3-tk` to run `gui.py`)
+- **Tkinter** (included with standard Windows/macOS Python installers; on Linux install `python3-tk` to run `communication/gui.py`)
 - `pip`
 
 ### Install Dependencies
@@ -146,15 +146,15 @@ Full documentation: [`docs/authentication_module.md`](docs/authentication_module
 - **From Scratch (`pbkdf2_core.py`)**: Pure-Python HMAC-SHA256 and PBKDF2-HMAC-SHA256.
 - **Worker (`worker.py`)**: `AuthenticationWorker`.
 
-### 6. Secure Chat Application (`server.py`, `gui.py`, `key_exchange.py`, `auth_handler.py`, `crypto_adapter.py`)
+### 6. Secure Chat Application (`communication/`)
 Integrates Modules 1–5 into a working multi-client encrypted chat system (educational hop-by-hop encrypted relay):
 
-1. **Server Startup & Key Setup (`key_exchange.py`)**: `load_server_rsa()` unlocks or creates `server_keystore.enc` via `KeyManager` with a 2048-bit RSA keypair and exports `server_public.pem`.
-2. **Session Key Exchange (`key_exchange.py`)**: For each TCP connection, the server sends a 32-byte random challenge. The client generates a fresh 256-bit AES session key via `KeyManager`, RSA-OAEP encrypts it under `server_public.pem` with `label = b"secure-chat-v1:" + challenge`, and verifies an AES-GCM `"OK"` confirmation from the server.
-3. **Encrypted Authentication (`auth_handler.py`, `server.py`)**: Client login/signup payloads are encrypted with `AESCipher` (`aad=b"login-request"` / `b"login-response"`) and verified against `UserStore("users.json")` via `PasswordAuthenticator`.
-4. **Authenticated Chat Relay (`server.py`, `crypto_adapter.py`, `gui.py`)**: After login, `SecureChannel` frames JSON envelopes containing `direction` (`"server"`/`"client"`) and monotonic `seq` counters (replay protection), hashed with from-scratch SHA-256 and encrypted with AES-256-GCM via `crypto_adapter.py`. The server decrypts incoming frames and re-encrypts them under the recipient's own AES session key.
+1. **Server Startup & Key Setup (`communication/key_exchange.py`)**: `load_server_rsa()` unlocks or creates `server_keystore.enc` via `KeyManager` with a 2048-bit RSA keypair and exports `server_public.pem` at the project root.
+2. **Session Key Exchange (`communication/key_exchange.py`)**: For each TCP connection, the server sends a 32-byte random challenge. The client generates a fresh 256-bit AES session key via `KeyManager`, RSA-OAEP encrypts it under `server_public.pem` with `label = b"secure-chat-v1:" + challenge`, and verifies an AES-GCM `"OK"` confirmation from the server.
+3. **Encrypted Authentication (`communication/auth_handler.py`, `communication/server.py`)**: Client login/signup payloads are encrypted with `AESCipher` (`aad=b"login-request"` / `b"login-response"`) and verified against `UserStore("users.json")` via `PasswordAuthenticator`.
+4. **Authenticated Chat Relay (`communication/server.py`, `communication/crypto_adapter.py`, `communication/gui.py`)**: After login, `SecureChannel` frames JSON envelopes containing `direction` (`"server"`/`"client"`) and monotonic `seq` counters (replay protection), hashed with from-scratch SHA-256 and encrypted with AES-256-GCM via `crypto_adapter.py`. The server decrypts incoming frames and re-encrypts them under the recipient's own AES session key.
 
-*(Note: Runtime state files `server_keystore.enc`, `server_public.pem`, and `users.json` are created locally when running the server/auth handler and are excluded from Git via `.gitignore`.)*
+*(Note: Runtime state files `server_keystore.enc`, `server_public.pem`, and `users.json` are created locally at the project root when running the server/auth handler and are excluded from Git via `.gitignore`.)*
 
 ---
 
@@ -166,19 +166,22 @@ Run all commands from the repository root (`Cryptography_Project/`).
 
 **Step 1 — Start the relay server:**
 ```powershell
-python server.py
+python -m communication.server
+# or: python communication/server.py
 ```
 On first run, enter a keystore password when prompted. The server will generate a 2048-bit RSA keypair in `server_keystore.enc`, export `server_public.pem`, and listen on `127.0.0.1:5000`.
 
 **Step 2 — Launch one or more GUI clients (in separate terminals):**
 ```powershell
-python gui.py
+python -m communication.gui
+# or: python communication/gui.py
 ```
 - Use **Sign Up** in the GUI to create user accounts (passwords must satisfy `PasswordPolicy`: 8–128 chars, at least one letter and one digit, not a common password or containing the username), then **Log In**.
-- Open a second `python gui.py` window, sign in as another user, select an online user from the sidebar, and exchange encrypted messages.
+- Open a second GUI window, sign in as another user, select an online user from the sidebar, and exchange encrypted messages.
 - *(Optional)* You can also register users from the terminal:
   ```powershell
-  python auth_handler.py
+  python -m communication.auth_handler
+  # or: python communication/auth_handler.py
   ```
 
 ### 2. Run the Standalone Module Demos
@@ -257,4 +260,4 @@ All **224 tests** pass with exit code `0`:
 ```text
 ======================= 224 passed, 1 warning in ~22s =======================
 ```
-*(Note: `anyio` may emit a `PytestRemovedIn10Warning` deprecation notice. Automated pytest cases currently cover Modules 1–5 and their integrations; `server.py`, `gui.py`, `key_exchange.py`, `auth_handler.py`, and `crypto_adapter.py` do not yet have dedicated pytest test files.)*
+*(Note: `anyio` may emit a `PytestRemovedIn10Warning` deprecation notice. Automated pytest cases currently cover Modules 1–5 and their integrations; the `communication/` package does not yet have dedicated pytest test files.)*

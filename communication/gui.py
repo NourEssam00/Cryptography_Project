@@ -1,17 +1,22 @@
-"""User-to-user Tkinter client for the existing multi-client server.py.
+"""User-to-user Tkinter client for the multi-client Secure Chat server.
 
-Copy as gui.py into cryptoProject and run after starting server.py.
+Run: python -m communication.gui (or python communication/gui.py) after starting the server.
 Uses the server's SecureChannel wire protocol and existing team modules.
 """
 import queue
 import socket
+import sys
 import threading
 import tkinter as tk
+from pathlib import Path
 from tkinter import ttk, scrolledtext, messagebox
 
-from server import SecureChannel, PORT, MAX_MESSAGE_LENGTH
-from key_exchange import client_key_exchange
-from auth_handler import send_auth_packet, receive_auth_packet
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from communication.server import SecureChannel, PORT, MAX_MESSAGE_LENGTH
+from communication.key_exchange import client_key_exchange
+from communication.auth_handler import send_auth_packet, receive_auth_packet
 
 
 class NetworkJob:
