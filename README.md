@@ -1,7 +1,7 @@
 # Secure Communication Suite
 
 **CSE461: Cryptography and Security — Fall 2026**  
-A modular cryptographic suite in Python integrating symmetric block ciphers, public-key cryptography, hashing, key management, authentication, and secure internet service communication.
+A modular cryptographic suite and multi-client Secure Chat application in Python integrating symmetric block ciphers, public-key cryptography, hashing, key management, authentication, and encrypted network communication.
 
 ---
 
@@ -11,56 +11,74 @@ A modular cryptographic suite in Python integrating symmetric block ciphers, pub
 |---|---|---|---|
 | 1 | **Block Cipher Module (AES)** | `modules/aes_module/` | Completed |
 | 2 | **Public Key Cryptosystem Module (RSA)** | `modules/rsa_module/` | Completed |
-| 3 | **Hashing Module (SHA-256 / MD5)** | `modules/hashing_module/` | Placeholder |
-| 4 | **Key Management Module** | `modules/key_manager/` | Placeholder |
+| 3 | **Hashing Module (SHA-256 / HMAC)** | `modules/hashing_module/` | Completed |
+| 4 | **Key Management Module** | `modules/key_manager/` | Completed |
 | 5 | **Authentication Module** | `modules/authentication/` | Completed |
-| 6 | **Internet Services Security Module** | `communication/`, `database/` | Placeholder |
+| 6 | **Secure Chat Application (Client/Server & GUI)** | `server.py`, `gui.py`, `key_exchange.py`, `auth_handler.py`, `crypto_adapter.py` | Completed *(root integration; `communication/` & `database/` are empty stubs)* |
 
 ---
 
 ## Project Structure
 
 ```text
-SecureCommunicationSuite/
-├── main.py                         # CLI demo showcasing AES, RSA, Hybrid AES+RSA, and Workers
-├── requirements.txt                # Python dependencies (pycryptodome, pytest)
+Cryptography_Project/
+├── server.py                         # Multi-client encrypted relay server & SecureChannel protocol
+├── gui.py                            # Tkinter desktop GUI client for Secure Chat
+├── key_exchange.py                   # RSA-OAEP session key exchange & KeyManager server keystore setup
+├── auth_handler.py                   # Encrypted login/signup packet handling & CLI user registration
+├── crypto_adapter.py                 # AES-GCM + SHA-256 (scratch) message packet adapter
+├── main.py                           # CLI demo showcasing AES, RSA, Hybrid AES+RSA, and Workers
+├── demo_hashing.py                   # CLI demo for SHA-256, HMAC-SHA256, file hashing, and workers
+├── demo_authentication.py            # CLI demo for PBKDF2 passwords, sessions, certificates, and workers
+├── requirements.txt                  # Python dependencies (pycryptodome, pytest)
 ├── benchmarks/
-│   ├── __init__.py                 # Benchmarks package marker
-│   ├── benchmark.py                # AES avalanche analysis and encryption throughput benchmark
-│   ├── benchmark_rsa.py            # RSA keygen, CRT speedup, OAEP/PSS, and Hybrid scaling benchmark
-│   └── benchmark_authentication.py # PBKDF2 cost vs iterations, scratch vs hashlib, certificate login latency
+│   ├── __init__.py                   # Benchmarks package marker
+│   ├── benchmark.py                  # AES avalanche analysis and encryption throughput benchmark
+│   ├── benchmark_rsa.py              # RSA keygen, CRT speedup, OAEP/PSS, and Hybrid scaling benchmark
+│   ├── benchmark_hashing.py          # SHA-256 throughput (library vs. scratch) and avalanche benchmark
+│   └── benchmark_authentication.py   # PBKDF2 cost vs. iterations, scratch vs. hashlib, certificate login latency
 ├── docs/
-│   └── CSE461 Project Specification.pdf
+│   ├── CSE461 Project Specification.pdf
+│   ├── hashing_module.md             # Module 3 design & API documentation
+│   ├── key_manager_module.md         # Module 4 design & keystore format documentation
+│   └── authentication_module.md      # Module 5 design & security model documentation
 ├── modules/
 │   ├── aes_module/
-│   │   ├── __init__.py             # Exports AESCipher, AESCBCScratch, EncryptionWorker, DecryptionWorker
-│   │   ├── aes_core.py             # From-scratch FIPS-197 AES-128/192/256 core (educational)
-│   │   ├── modes.py                # PKCS#7 padding, CBC, and CTR modes built on aes_core
-│   │   ├── aes_cipher.py           # High-level AESCipher (AES-GCM) and AESCBCScratch (CBC + HMAC-SHA256)
-│   │   └── worker.py               # Threaded queue workers (EncryptionWorker, DecryptionWorker)
+│   │   ├── __init__.py               # Exports AESCipher, AESCBCScratch, EncryptionWorker, DecryptionWorker
+│   │   ├── aes_core.py               # From-scratch FIPS-197 AES-128/192/256 core (educational)
+│   │   ├── modes.py                  # PKCS#7 padding, CBC, and CTR modes built on aes_core
+│   │   ├── aes_cipher.py             # High-level AESCipher (AES-GCM) and AESCBCScratch (CBC + HMAC-SHA256)
+│   │   └── worker.py                 # Threaded queue workers (EncryptionWorker, DecryptionWorker)
 │   ├── rsa_module/
-│   │   ├── __init__.py             # Exports RSACipher, RSAScratch, RSAEncryptionWorker, RSADecryptionWorker, rsa_core
-│   │   ├── rsa_core.py             # From-scratch RFC 8017 RSA, Miller-Rabin, CRT, and OAEP-SHA256 (educational)
-│   │   ├── rsa_module.py           # High-level RSACipher (OAEP, PSS, PEM, key wrap, hybrid) & RSAScratch
-│   │   └── worker.py               # Threaded queue workers (RSAEncryptionWorker, RSADecryptionWorker)
-│   ├── hashing_module/             # Module 3 placeholder
-│   ├── key_manager/                # Module 4 placeholder
+│   │   ├── __init__.py               # Exports RSACipher, RSAScratch, RSAEncryptionWorker, RSADecryptionWorker, rsa_core
+│   │   ├── rsa_core.py               # From-scratch RFC 8017 RSA, Miller-Rabin, CRT, and OAEP-SHA256 (educational)
+│   │   ├── rsa_module.py             # High-level RSACipher (OAEP, PSS, PEM, key wrap, hybrid) & RSAScratch
+│   │   └── worker.py                 # Threaded queue workers (RSAEncryptionWorker, RSADecryptionWorker)
+│   ├── hashing_module/
+│   │   ├── __init__.py               # Exports sha256, sha256_hex, hash/verify helpers, HMAC helpers, workers
+│   │   ├── sha256_core.py            # From-scratch FIPS 180-4 SHA-256 implementation (educational)
+│   │   ├── hashing_module.py         # High-level SHA-256 / HMAC-SHA256 and streaming file integrity API
+│   │   └── worker.py                 # Threaded queue workers (HashingWorker, VerificationWorker)
+│   ├── key_manager/
+│   │   ├── __init__.py               # Exports KeyManager and keystore/distribution exceptions
+│   │   └── key_manager.py            # Encrypted keystore (PBKDF2 + AES-GCM), key lifecycle, and distribution
 │   └── authentication/
-│       ├── __init__.py             # Public exports
-│       ├── pbkdf2_core.py          # From-scratch HMAC-SHA256 + PBKDF2 (RFC 2104 / RFC 8018)
-│       ├── authentication.py       # Password hashing, policy, user store, session tokens, lockout
-│       ├── certificates.py         # Mini CA, RSA-PSS certificates, challenge-response login
-│       └── worker.py               # Threaded AuthenticationWorker
-├── communication/                  # Module 6 client/server placeholders
-├── database/                       # Database storage placeholder
+│       ├── __init__.py               # Public exports
+│       ├── pbkdf2_core.py            # From-scratch HMAC-SHA256 + PBKDF2 (RFC 2104 / RFC 8018)
+│       ├── authentication.py         # Password hashing, policy, user store, session tokens, lockout
+│       ├── certificates.py           # Mini CA, RSA-PSS certificates, challenge-response login
+│       └── worker.py                 # Threaded AuthenticationWorker
+├── communication/                    # Empty placeholder directory (client.py, server.py)
+├── database/                         # Empty placeholder directory (database.py)
 └── tests/
-    ├── test_block_cipher.py        # 9 unit tests for Module 1 (AES)
-    ├── test_rsa.py                 # 10 unit tests for Module 2 (RSA)
-    ├── test_integration.py         # 5 integration tests for AES + RSA together
-    ├── test_aes.py                 # Placeholder
-    ├── test_hashing.py             # Placeholder
-    ├── test_authentication.py      # 67 unit tests for Module 5 (Authentication)
-    └── test_authentication_integration.py  # 4 tests: Authentication + AES + RSA + hashing
+    ├── test_block_cipher.py          # 9 unit tests for Module 1 (AES)
+    ├── test_rsa.py                   # 10 unit tests for Module 2 (RSA)
+    ├── test_hashing.py               # 108 unit tests for Module 3 (Hashing & HMAC)
+    ├── test_key_manager.py           # 8 unit tests for Module 4 (Key Manager)
+    ├── test_authentication.py        # 67 unit tests for Module 5 (Authentication)
+    ├── test_integration.py           # 5 integration tests for AES + RSA together
+    ├── test_hashing_integration.py   # 13 integration tests for Hashing + AES + RSA
+    └── test_authentication_integration.py  # 4 integration tests for Authentication + AES + RSA + Hashing
 ```
 
 ---
@@ -69,10 +87,11 @@ SecureCommunicationSuite/
 
 ### Prerequisites
 - **Python 3.10+** (uses PEP 604 union type syntax `X | Y`; tested on Python 3.14.4)
+- **Tkinter** (included with standard Windows/macOS Python installers; on Linux install `python3-tk` to run `gui.py`)
 - `pip`
 
 ### Install Dependencies
-From the project root directory (`SecureCommunicationSuite/`):
+From the project root directory:
 
 ```powershell
 pip install -r requirements.txt
@@ -84,131 +103,117 @@ pip install -r requirements.txt
 
 ---
 
-## Implemented Modules in Detail
+## Architecture & Implemented Modules
 
 ### 1. Block Cipher Module (`modules/aes_module/`)
-
 Follows a two-tier design: an educational pure-Python core and a production authenticated encryption API.
 
-- **From-Scratch Core (`aes_core.py`, `modes.py`)**
-  - Implements **FIPS-197 AES** for 128-, 192-, and 256-bit keys (`expand_key`, `encrypt_block`, `decrypt_block`), including GF($2^8$) arithmetic, S-box generation, `SubBytes`, `ShiftRows`, `MixColumns`, and `AddRoundKey`.
-  - Implements `pkcs7_pad` / `pkcs7_unpad`, `cbc_encrypt` / `cbc_decrypt`, and `ctr_crypt`.
-  - *Note:* Pure-Python table/branch operations are not constant-time; use `AESCipher` for real data protection.
-- **High-Level API (`aes_cipher.py`)**
-  - `AESCipher`: Production **AES-GCM** using `pycryptodome` with a fresh 12-byte random nonce per message and optional Associated Authenticated Data (`aad`). Output format: `nonce(12) || tag(16) || ciphertext`.
+- **From-Scratch Core (`aes_core.py`, `modes.py`)**: Implements **FIPS-197 AES** for 128-, 192-, and 256-bit keys (`expand_key`, `encrypt_block`, `decrypt_block`), plus `pkcs7_pad`/`pkcs7_unpad`, `cbc_encrypt`/`cbc_decrypt`, and `ctr_crypt`. *(Not constant-time; use `AESCipher` for real data protection.)*
+- **High-Level API (`aes_cipher.py`)**:
+  - `AESCipher`: Production **AES-GCM** using `pycryptodome` with a fresh 12-byte random nonce per message and optional `aad`. Output format: `nonce(12) || tag(16) || ciphertext`.
   - `AESCBCScratch`: From-scratch **AES-CBC + HMAC-SHA256** (Encrypt-then-MAC) with domain-separated MAC key derivation (`sha256(b"mac|" + key)`). Output format: `iv(16) || ciphertext || mac(32)`.
-- **Threaded Workers (`worker.py`)**
-  - `EncryptionWorker` and `DecryptionWorker`: Daemon `threading.Thread` workers reading from an input `queue.Queue` and writing to an output `queue.Queue` until a `None` sentinel is received. `DecryptionWorker` catches `ValueError` on integrity failures and pushes the exception to the output queue.
+- **Threaded Workers (`worker.py`)**: `EncryptionWorker` and `DecryptionWorker` queue threads.
 
 ### 2. Public Key Cryptosystem Module (`modules/rsa_module/`)
-
 Mirrors the AES module's two-tier architecture and integrates directly with `AESCipher` for hybrid encryption.
 
-- **From-Scratch Core (`rsa_core.py`)**
-  - Number-theoretic primitives using `secrets`: `gcd`, iterative `egcd`, `modinv`, Miller-Rabin `is_probable_prime` (40 rounds + small-prime trial division), `generate_prime`, and `generate_keypair` (minimum 512 bits, enforcing `|p - q|` separation and computing CRT parameters `dp`, `dq`, `qinv`).
-  - Raw operations `encrypt_int` and CRT-accelerated `decrypt_int`.
-  - **RFC 8017 RSAES-OAEP (SHA-256 + MGF1)** implemented from scratch (`mgf1`, `oaep_encode`, `oaep_decode`, `encrypt_oaep`, `decrypt_oaep`) using constant-time `hmac.compare_digest` for label hash verification.
-  - *Note:* Python big-integer `pow` is not constant-time against side-channel attacks; use `RSACipher` for production.
-- **High-Level API (`rsa_module.py`)**
-  - `RSACipher` (backed by `pycryptodome`):
-    - **Key lifecycle**: `generate(bits=2048)`, `from_pem()`, `export_public_pem()`, `export_private_pem(passphrase=...)` (PKCS#8, encrypted with `scryptAndAES128-CBC` when a passphrase is provided), and `public_only()`.
-    - **Asymmetric encryption (RSA-OAEP + SHA-256)**: `encrypt()` and `decrypt()` for short payloads up to `max_oaep_bytes` (190 bytes for a 2048-bit key).
-    - **AES key wrapping**: `wrap_key()` and `unwrap_key()` validate 16/24/32-byte AES keys and bind a dedicated OAEP label (`b"aes-key-wrap"`) to prevent cross-protocol confusion with standard `encrypt()` calls.
-    - **Digital signatures (RSA-PSS + SHA-256)**: `sign()` and `verify()` for message authenticity and non-repudiation.
-    - **Hybrid encryption**: `hybrid_encrypt(plaintext, aad=b"")` and `hybrid_decrypt(envelope, aad=b"")` combine `RSACipher` and `AESCipher`.
-  - `RSAScratch`: High-level wrapper around `rsa_core` supporting `generate`, `public_only`, `encrypt`, `decrypt`, `wrap_key`, and `unwrap_key`.
-- **Threaded Workers (`worker.py`)**
-  - `RSAEncryptionWorker` and `RSADecryptionWorker`: Threaded queue workers that encrypt and decrypt arbitrary-length queued messages via `hybrid_encrypt` and `hybrid_decrypt`.
+- **From-Scratch Core (`rsa_core.py`)**: Number-theoretic primitives (`gcd`, `egcd`, `modinv`, Miller-Rabin `is_probable_prime`, `generate_prime`, `generate_keypair` with CRT parameters) and **RFC 8017 RSAES-OAEP (SHA-256 + MGF1)** (`encrypt_oaep`, `decrypt_oaep`).
+- **High-Level API (`rsa_module.py`)**:
+  - `RSACipher` (`pycryptodome`): Key lifecycle (`generate`, `from_pem`, `export_public_pem`, `export_private_pem` with optional PKCS#8 encryption), RSA-OAEP (`encrypt`, `decrypt`), key wrapping (`wrap_key`, `unwrap_key` with `b"aes-key-wrap"` label), RSA-PSS signatures (`sign`, `verify`), and hybrid encryption (`hybrid_encrypt`, `hybrid_decrypt`).
+  - `RSAScratch`: High-level wrapper around `rsa_core`.
+- **Threaded Workers (`worker.py`)**: `RSAEncryptionWorker` and `RSADecryptionWorker` for queued hybrid encryption/decryption.
 
-### Authentication Module — Module 5 (`modules/authentication/`)
+### 3. Hashing Module (`modules/hashing_module/`)
+Full documentation: [`docs/hashing_module.md`](docs/hashing_module.md).
 
-Supports both mechanisms allowed by the spec. Full write-up: `docs/authentication_module.md`.
+- **From-Scratch Core (`sha256_core.py`)**: Pure-Python **FIPS 180-4 SHA-256** (`sha256`, `sha256_hex`).
+- **High-Level API (`hashing_module.py`)**: `hash_message` / `verify_message` (supporting `backend="library"` or `backend="scratch"`), streaming `hash_file` / `verify_file`, and `generate_hmac` / `verify_hmac` (HMAC-SHA256 with constant-time `hmac.compare_digest`).
+- **Threaded Workers (`worker.py`)**: `HashingWorker` and `VerificationWorker`.
 
-- **Password-based**: passwords are stored as salted PBKDF2-HMAC-SHA256 (600,000 iterations,
-  format `pbkdf2_sha256$iterations$salt$hash`) and compared in constant time. `PasswordAuthenticator`
-  adds a password policy, a 5-attempt / 5-minute lockout, identical errors and timing for unknown
-  users, transparent rehash when iterations are raised, and optional JSON persistence.
-  After login, `SessionManager` issues HMAC-SHA256 signed tokens (hashing module) with expiry and logout revocation.
-- **Certificate-based**: `CertificateAuthority` issues RSA-PSS signed certificates (RSA module) and can revoke them.
-  `CertificateAuthenticator` runs a challenge-response login: the client signs a one-time, expiring nonce
-  bound to the server id, proving it holds the private key behind its certificate.
-- **From scratch**: `pbkdf2_core.py` implements HMAC and PBKDF2 on the team's pure-Python SHA-256, checked
-  against RFC 4231 / PBKDF2 test vectors and `hashlib`.
-- **Worker**: `AuthenticationWorker` processes `(username, password)` requests from a queue.
+### 4. Key Management Module (`modules/key_manager/`)
+Full documentation: [`docs/key_manager_module.md`](docs/key_manager_module.md).
 
-```powershell
-python demo_authentication.py
-python -m benchmarks.benchmark_authentication
-```
+- **`KeyManager` (`key_manager.py`)**:
+  - **Encrypted Keystore**: Keys are persisted as `[salt(32) | nonce(12) | tag(16) | ciphertext]` using **PBKDF2-HMAC-SHA256** (600,000 iterations) and **AES-256-GCM**.
+  - **Key Lifecycle**: `generate_aes_key` (16/24/32 bytes), `generate_hmac_key`, `generate_session_secret`, `generate_rsa_keypair`, `store_key`, `load_key`, `load_rsa_key`, `rotate_aes_key`, `list_keys`, and `delete_key`.
+  - **Secure Key Distribution**: `distribute_key` / `receive_key` wrap stored keys in a JSON digital envelope (ephemeral AES-256-GCM + RSA-OAEP).
 
-### 3. How AES + RSA Work Together (Hybrid Cryptosystem)
+### 5. Authentication Module (`modules/authentication/`)
+Full documentation: [`docs/authentication_module.md`](docs/authentication_module.md).
 
-Direct RSA-OAEP cannot encrypt payloads larger than `key_bytes - 2 * 32 - 2` (190 bytes for RSA-2048) and is computationally expensive for bulk data. The suite solves this using **hybrid encryption**:
+- **Password-Based**: Salted PBKDF2-HMAC-SHA256 (`600,000` iterations, `pbkdf2_sha256$iterations$salt$hash`), `PasswordPolicy`, `UserStore` (with optional atomic JSON persistence), `PasswordAuthenticator` (5-attempt / 5-minute lockout, constant-time checks, transparent rehash), and `SessionManager` (HMAC-SHA256 signed tokens with TTL and logout revocation).
+- **Certificate-Based**: `CertificateAuthority` (RSA-PSS signed JSON certificates + revocation) and `CertificateAuthenticator` / `sign_challenge` (expiring one-time nonce challenge-response bound to `server_id`).
+- **From Scratch (`pbkdf2_core.py`)**: Pure-Python HMAC-SHA256 and PBKDF2-HMAC-SHA256.
+- **Worker (`worker.py`)**: `AuthenticationWorker`.
 
-1. Sender generates a fresh 256-bit `AESCipher` session key.
-2. Sender wraps the 32-byte AES key with the recipient's RSA public key (`wrap_key`, RSA-OAEP-SHA256).
-3. Sender encrypts arbitrary-length plaintext (plus optional `aad`) with `AESCipher` (AES-256-GCM).
-4. Sender optionally signs the plaintext with their own RSA private key (`sign`, RSA-PSS-SHA256).
-5. The hybrid envelope is packed as:
-   ```text
-   wrapped_key_len (2 bytes, big-endian) || wrapped_key || aes_gcm_blob
-   ```
-   where `aes_gcm_blob` is `nonce(12) || tag(16) || ciphertext`.
-6. Recipient unwraps the AES session key with their RSA private key (`unwrap_key`), decrypts and authenticates `aes_gcm_blob` with `AESCipher`, and verifies the sender's RSA-PSS signature if attached.
+### 6. Secure Chat Application (`server.py`, `gui.py`, `key_exchange.py`, `auth_handler.py`, `crypto_adapter.py`)
+Integrates Modules 1–5 into a working multi-client encrypted chat system (educational hop-by-hop encrypted relay):
+
+1. **Server Startup & Key Setup (`key_exchange.py`)**: `load_server_rsa()` unlocks or creates `server_keystore.enc` via `KeyManager` with a 2048-bit RSA keypair and exports `server_public.pem`.
+2. **Session Key Exchange (`key_exchange.py`)**: For each TCP connection, the server sends a 32-byte random challenge. The client generates a fresh 256-bit AES session key via `KeyManager`, RSA-OAEP encrypts it under `server_public.pem` with `label = b"secure-chat-v1:" + challenge`, and verifies an AES-GCM `"OK"` confirmation from the server.
+3. **Encrypted Authentication (`auth_handler.py`, `server.py`)**: Client login/signup payloads are encrypted with `AESCipher` (`aad=b"login-request"` / `b"login-response"`) and verified against `UserStore("users.json")` via `PasswordAuthenticator`.
+4. **Authenticated Chat Relay (`server.py`, `crypto_adapter.py`, `gui.py`)**: After login, `SecureChannel` frames JSON envelopes containing `direction` (`"server"`/`"client"`) and monotonic `seq` counters (replay protection), hashed with from-scratch SHA-256 and encrypted with AES-256-GCM via `crypto_adapter.py`. The server decrypts incoming frames and re-encrypts them under the recipient's own AES session key.
+
+*(Note: Runtime state files `server_keystore.enc`, `server_public.pem`, and `users.json` are created locally when running the server/auth handler and are excluded from Git via `.gitignore`.)*
 
 ---
 
 ## How to Run the Project
 
-### Run the Demo (`main.py`)
+Run all commands from the repository root (`Cryptography_Project/`).
 
-**Non-interactive showcase** (demonstrates AES, RSA, Hybrid AES+RSA, tamper detection, and threaded workers):
+### 1. Run the Secure Chat Application (Server + GUI)
+
+**Step 1 — Start the relay server:**
+```powershell
+python server.py
+```
+On first run, enter a keystore password when prompted. The server will generate a 2048-bit RSA keypair in `server_keystore.enc`, export `server_public.pem`, and listen on `127.0.0.1:5000`.
+
+**Step 2 — Launch one or more GUI clients (in separate terminals):**
+```powershell
+python gui.py
+```
+- Use **Sign Up** in the GUI to create user accounts (passwords must satisfy `PasswordPolicy`: 8–128 chars, at least one letter and one digit, not a common password or containing the username), then **Log In**.
+- Open a second `python gui.py` window, sign in as another user, select an online user from the sidebar, and exchange encrypted messages.
+- *(Optional)* You can also register users from the terminal:
+  ```powershell
+  python auth_handler.py
+  ```
+
+### 2. Run the Standalone Module Demos
+
+**AES, RSA, Hybrid Encryption & Workers (`main.py`):**
 ```powershell
 python main.py
-```
-
-**Interactive mode** (prompts you to enter a custom message and optional AAD metadata):
-```powershell
 python main.py --interactive
 ```
 
-#### Expected Demo Output (`python main.py`)
-Hex previews and lengths of random values change per run, while sizes, plaintext outputs, verification booleans, and tamper rejection must match:
-- **Section 1 (`Block Cipher Module (AES)`)**: Shows a 32-byte AES-256 key, an 85-byte GCM ciphertext, decrypted text `Symmetric confidentiality and integrity with AES-256-GCM.`, and `From-scratch AES-128-CBC + HMAC-SHA256`.
-- **Section 2 (`Public Key Cryptosystem Module (RSA)`)**: Shows `2048 bits (max direct OAEP = 190 bytes)`, 256-byte RSA-OAEP ciphertext, decrypted `Short asymmetric payload (RSA-OAEP)`, and `RSA-PSS verify : True`.
-- **Section 3 (`Integrated AES + RSA Secure Communication`)**:
-  - `[Key Exchange]` wraps a 32-byte AES key into 256 bytes and decrypts `Session message using wrapped AES key`.
-  - `[Hybrid]` encrypts a 476-byte payload into a 762-byte envelope, verifies `Signature valid : True`, and recovers the plaintext.
-  - `[Tamper Check]` flips a bit in the envelope and prints `Rejected : MAC check failed`.
-- **Section 4 (`Threaded Hybrid Worker Pipeline`)**: Encrypts and decrypts `[b'Packet 1: Hello Bob', b'Packet 2: Hybrid RSA+AES stream']` through queue workers.
-
-### Run the Benchmarks (`benchmarks/`)
-
-Run either script directly or as a module from the project root:
-
-**AES Benchmark (Module 1):**
+**Hashing & Integrity (`demo_hashing.py`):**
 ```powershell
-python benchmarks\benchmark.py
-# or: python -m benchmarks.benchmark
+python demo_hashing.py
 ```
-Runs avalanche-effect trials (plaintext-bit and key-bit flip Hamming distances) for AES-128/192/256 and measures throughput for from-scratch AES-CBC vs. `pycryptodome` AES-256-GCM.
 
-**RSA & Hybrid Benchmark (Module 2 + Integration):**
+**Password & Certificate Authentication (`demo_authentication.py`):**
 ```powershell
-python benchmarks\benchmark_rsa.py
-# or: python -m benchmarks.benchmark_rsa
+python demo_authentication.py
 ```
-Measures:
-1. Key generation latency (`RSACipher.generate` vs. from-scratch `rsa_core.generate_keypair` across 1024/2048/3072 bits).
-2. From-scratch CRT vs. non-CRT decryption speedup (~2.9–3.0x faster at 1024/2048 bits).
-3. Asymmetric operation latency comparing public exponent $e = 65537$ (`OAEP-enc`, `PSS-verify`) against private exponent $d$ (`OAEP-dec`, `PSS-sign`).
-4. Hybrid encryption (`RSA-2048 + AES-256-GCM`) vs. raw `AES-256-GCM` across `128 B`, `4 KB`, `64 KB`, and `1 MB` payloads (demonstrating RSA's fixed key-wrapping overhead amortizing to ~703 MB/s at 1 MB).
+
+### 3. Run the Benchmarks (`benchmarks/`)
+
+```powershell
+python -m benchmarks.benchmark
+python -m benchmarks.benchmark_rsa
+python -m benchmarks.benchmark_hashing
+python -m benchmarks.benchmark_authentication
+```
 
 ---
 
 ## How to Run the Tests
 
-### Run All Tests
+### Run the Entire Test Suite
+From the repository root:
 ```powershell
 python -m pytest -v
 ```
@@ -221,66 +226,35 @@ python -m pytest tests/test_block_cipher.py -v
 # Module 2: Public Key Cryptosystem (RSA) — 10 tests
 python -m pytest tests/test_rsa.py -v
 
-# Integration: AES + RSA together — 5 tests
-python -m pytest tests/test_integration.py -v
+# Module 3: Hashing & HMAC — 108 tests
+python -m pytest tests/test_hashing.py -v
+
+# Module 4: Key Management — 8 tests
+python -m pytest tests/test_key_manager.py -v
+
+# Module 5: Authentication — 67 tests
+python -m pytest tests/test_authentication.py -v
+
+# Cross-Module Integration — 22 tests total
+python -m pytest tests/test_integration.py tests/test_hashing_integration.py tests/test_authentication_integration.py -v
 ```
 
 ### What Each Test File Verifies
 
 | Test File | Count | Coverage |
-|---|---|---|
+|---|---:|---|
 | `tests/test_block_cipher.py` | 9 | FIPS-197 Appendix C vectors (AES-128/192/256), `aes_core` vs. `pycryptodome` ECB equivalence, CBC matching & roundtrip, CTR roundtrip, GCM roundtrip & tamper/AAD failure, CBC+HMAC tamper detection, `EncryptionWorker`/`DecryptionWorker` queue pipeline. |
-| `tests/test_rsa.py` | 10 | `gcd`/`egcd`/`modinv`, Miller-Rabin against composites & Carmichael numbers (`561`, `1105`, `1729`, `2465`, `2821`, `6601`), keypair math & CRT vs. non-CRT equivalence, `rsa_core` OAEP interoperability with `pycryptodome` `PKCS1_OAEP`, OAEP randomness & tamper/label checks, PEM + passphrase roundtrip, OAEP size limits, `wrap_key`/`unwrap_key` label isolation, RSA-PSS signatures, `RSAScratch` wrapper. |
-| `tests/test_integration.py` | 5 | Bob public-PEM sharing + Alice `wrap_key`/`AESCipher` messaging, 64 KB+ `hybrid_encrypt`/`hybrid_decrypt` with AAD and key/payload tampering, signed + hybrid-encrypted exchange (`sign` + `hybrid_encrypt` / `hybrid_decrypt` + `verify`), `RSAScratch` + `AESCBCScratch` interoperability, `RSAEncryptionWorker`/`RSADecryptionWorker` threaded pipeline. |
+| `tests/test_rsa.py` | 10 | `gcd`/`egcd`/`modinv`, Miller-Rabin against composites & Carmichael numbers, keypair math & CRT vs. non-CRT equivalence, `rsa_core` OAEP interoperability with `pycryptodome`, OAEP randomness & tamper/label checks, PEM + passphrase roundtrip, OAEP size limits, `wrap_key`/`unwrap_key` label isolation, RSA-PSS signatures, `RSAScratch` wrapper. |
+| `tests/test_hashing.py` | 108 | NIST SHA-256 vectors & edge cases, `sha256_core` vs. `hashlib` equivalence, `hash_message`/`verify_message` (`library` & `scratch`), HMAC-SHA256 RFC/stdlib checks, chunked file hashing & verification, `HashingWorker`/`VerificationWorker` queue pipelines and error handling. |
+| `tests/test_key_manager.py` | 8 | Symmetric AES/HMAC/session key generation, RSA keypair generation, encrypted keystore persistence across reloads, wrong-password & tampered-keystore rejection, duplicate/missing alias errors, key rotation & deletion, `distribute_key`/`receive_key` envelope roundtrip. |
+| `tests/test_authentication.py` | 67 | RFC 4231 HMAC-SHA256 & PBKDF2 test vectors, `pbkdf2_core` vs. `hashlib`, `PasswordPolicy`, user registration & JSON persistence, lockout & uniform error handling, transparent rehash, `SessionManager` expiry/tamper/revocation, `CertificateAuthority` & `CertificateAuthenticator` challenge-response, `AuthenticationWorker`. |
+| `tests/test_integration.py` | 5 | RSA PEM sharing + `wrap_key`/`AESCipher` messaging, 64 KB+ `hybrid_encrypt`/`hybrid_decrypt` with AAD & tamper checks, signed + hybrid-encrypted exchange, `RSAScratch` + `AESCBCScratch` interoperability, `RSAEncryptionWorker`/`RSADecryptionWorker` pipeline. |
+| `tests/test_hashing_integration.py` | 13 | AES + SHA-256 (`library` & `scratch`) integrity checks, `AESCBCScratch` + hashing, AES + HMAC-SHA256, RSA-PSS signed hashes, hybrid encryption + message hashing/tampering, `HashingWorker` + `AESCipher` pipeline, encrypted file integrity. |
+| `tests/test_authentication_integration.py` | 4 | Certificate login + wrapped AES session key, password login token bound to AES-GCM AAD, logged-out token rejection, certificate SHA-256 fingerprinting. |
 
 ### Expected Test Result
-All **24 tests** should pass with exit code `0`:
+All **224 tests** pass with exit code `0`:
 ```text
-======================== 24 passed, 1 warning in ~2-7s ========================
+======================= 224 passed, 1 warning in ~22s =======================
 ```
-*(Note: `anyio` may emit a `PytestRemovedIn10Warning` deprecation notice; all 24 test assertions pass.)*
-
----
-
-## Quick Usage Examples
-
-### Hybrid Encryption + Digital Signature (Alice -> Bob)
-```python
-from modules.rsa_module import RSACipher
-
-alice = RSACipher.generate(2048)
-bob = RSACipher.generate(2048)
-
-# Share public keys as PEM
-bob_pub = RSACipher.from_pem(bob.export_public_pem())
-alice_pub = RSACipher.from_pem(alice.export_public_pem())
-
-message = b"Large confidential payload..." * 50
-aad = b"from=alice;to=bob"
-
-# Alice signs and hybrid-encrypts
-signature = alice.sign(message)
-envelope = bob_pub.hybrid_encrypt(message, aad=aad)
-
-# Bob decrypts and verifies
-plaintext = bob.hybrid_decrypt(envelope, aad=aad)
-assert alice_pub.verify(plaintext, signature)
-```
-
-### Explicit AES Session Key Exchange
-```python
-from modules.aes_module import AESCipher
-from modules.rsa_module import RSACipher
-
-bob = RSACipher.generate(2048)
-bob_pub = bob.public_only()
-
-# Sender creates AES-256 session key and wraps it with recipient's RSA public key
-alice_aes = AESCipher.generate(256)
-wrapped_key = bob_pub.wrap_key(alice_aes.key)
-ciphertext = alice_aes.encrypt(b"Hello over insecure channel")
-
-# Recipient unwraps the AES key and decrypts
-bob_aes = AESCipher(bob.unwrap_key(wrapped_key))
-assert bob_aes.decrypt(ciphertext) == b"Hello over insecure channel"
-```
+*(Note: `anyio` may emit a `PytestRemovedIn10Warning` deprecation notice. Automated pytest cases currently cover Modules 1–5 and their integrations; `server.py`, `gui.py`, `key_exchange.py`, `auth_handler.py`, and `crypto_adapter.py` do not yet have dedicated pytest test files.)*
